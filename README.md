@@ -39,21 +39,30 @@ salida es `O((n + m)²)`: la reducción es **polinómica**.
 ### Ejemplo
 
 Para `(x1 ∨ x2 ∨ ¬x3) ∧ (¬x1 ∨ x2 ∨ x3) ∧ (¬x1 ∨ ¬x2 ∨ x3)`
-([`ejemplos/satisfacible.json`](ejemplos/satisfacible.json)):
+([`ejemplos/satisfacible.json`](ejemplos/satisfacible.json)), esto es lo que
+muestra `uv run reduccion.py ejemplos/satisfacible.json --mostrar`:
 
 ```text
-            x1 x2 x3 C1 C2 C3
-y1           1  0  0  1  0  0   = 100100
-z1           1  0  0  0  1  1   = 100011
-y2           0  1  0  1  1  0   =  10110
-z2           0  1  0  0  0  1   =  10001
-y3           0  0  1  0  1  1   =   1011
-z3           0  0  1  1  0  0   =   1100
-relleno C1   0  0  0  1  0  0   =    100   (dos veces)
-relleno C2   0  0  0  0  1  0   =     10   (dos veces)
-relleno C3   0  0  0  0  0  1   =      1   (dos veces)
------------------------------------------
-t            1  1  1  3  3  3   = 111333
+Fórmula: (x1 ∨ x2 ∨ ¬x3) ∧ (¬x1 ∨ x2 ∨ x3) ∧ (¬x1 ∨ ¬x2 ∨ x3)
+
+              x1  x2  x3  C1  C2  C3
+y1             1   0   0   1   0   0   = 100100
+z1             1   0   0   0   1   1   = 100011
+y2             0   1   0   1   1   0   =  10110
+z2             0   1   0   0   0   1   =  10001
+y3             0   0   1   0   1   1   =   1011
+z3             0   0   1   1   0   0   =   1100
+relleno C1     0   0   0   1   0   0   =    100
+relleno C1     0   0   0   1   0   0   =    100
+relleno C2     0   0   0   0   1   0   =     10
+relleno C2     0   0   0   0   1   0   =     10
+relleno C3     0   0   0   0   0   1   =      1
+relleno C3     0   0   0   0   0   1   =      1
+-----------------------------------------------
+t              1   1   1   3   3   3   = 111333
+
+3-SAT satisfacible:            sí
+SUBSET-SUM tiene subconjunto:  sí
 ```
 
 ## Requisitos e instalación
@@ -84,6 +93,22 @@ uv run reduccion.py ejemplos/satisfacible.json -o salida.json
 
 Si se omite `-o`, el JSON resultante se escribe por pantalla. Sin uv, se usa
 `python reduccion.py ...` con el entorno virtual activado.
+
+### Ver la reducción paso a paso (`--mostrar`)
+
+```bash
+uv run reduccion.py ejemplos/satisfacible.json --mostrar
+```
+
+Además de generar el JSON, imprime la tabla de la reducción (una fila por
+número, una columna por dígito; ver el [ejemplo](#ejemplo)) y comprueba por
+fuerza bruta si la fórmula es satisfacible y si la instancia de SUBSET-SUM
+tiene solución. Las dos respuestas deben coincidir.
+
+- Se escribe por la salida de errores (`stderr`), así que no se mezcla con el
+  JSON aunque este salga por pantalla.
+- La comprobación es exponencial: solo sirve para fórmulas pequeñas. Sin
+  `--mostrar`, el programa solo hace la reducción, que es polinómica.
 
 ### JSON de entrada (3-SAT)
 
@@ -145,7 +170,7 @@ uv run pytest
 
 | Fichero               | Contenido                                                         |
 |-----------------------|-------------------------------------------------------------------|
-| `reduccion.py`        | Modelos `Formula3SAT` e `InstanciaSubsetSum` (pydantic), la función `reducir` y el programa de línea de comandos. |
+| `reduccion.py`        | Modelos `Formula3SAT` e `InstanciaSubsetSum` (pydantic), la función `reducir`, la función `mostrar` (opción `--mostrar`) y el programa de línea de comandos. |
 | `test_reduccion.py`   | Tests con pytest.                                                 |
 | `ejemplos/`           | Una fórmula satisfacible y otra insatisfacible, cada una con su JSON de SUBSET-SUM generado. |
 | `pyproject.toml`, `uv.lock` | Dependencias y versión de Python.                           |

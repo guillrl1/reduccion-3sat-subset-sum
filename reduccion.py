@@ -2,6 +2,7 @@
 
 import argparse
 import sys
+from itertools import product
 from pathlib import Path
 
 from pydantic import BaseModel, Field, model_validator
@@ -69,6 +70,41 @@ def reducir(f: Formula3SAT):
     )
 
 
+def mostrar(f: Formula3SAT, inst: InstanciaSubsetSum):
+    """Imprime la tabla de la reducción y comprueba por fuerza bruta que 3-SAT y
+    SUBSET-SUM dan la misma respuesta (solo para fórmulas pequeñas)."""
+    n, m = f.num_variables, len(f.clausulas)
+    columnas = [f"x{i}" for i in range(1, n + 1)] + [f"C{j}" for j in range(1, m + 1)]
+    # Etiquetas en el mismo orden en que reducir() genera los números.
+    etiquetas = [f"{p}{i}" for i in range(1, n + 1) for p in "yz"]
+    etiquetas += [f"relleno C{j}" for j in range(1, m + 1) for _ in range(2)]
+
+    def fila(etiqueta, numero):
+        digitos = "".join(d.rjust(4) for d in str(numero).zfill(n + m))
+        return f"{etiqueta:<12}{digitos}   = {numero:>{n + m}}"
+
+    lineas = [f"Fórmula: {f}", "", " " * 12 + "".join(c.rjust(4) for c in columnas)]
+    lineas += [fila(e, x) for e, x in zip(etiquetas, inst.numeros, strict=True)]
+    lineas += ["-" * (12 + 4 * (n + m) + 5 + n + m), fila("t", inst.objetivo)]
+
+    # 3-SAT: probar todas las asignaciones posibles.
+    satisfacible = any(
+        all(any(a[abs(x) - 1] == (x > 0) for x in c) for c in f.clausulas)
+        for a in product([False, True], repeat=n)
+    )
+    # SUBSET-SUM: calcular todas las sumas alcanzables sin pasarse del objetivo.
+    sumas = {0}
+    for x in inst.numeros:
+        sumas |= {s + x for s in sumas if s + x <= inst.objetivo}
+    lineas += [
+        "",
+        f"3-SAT satisfacible:            {'sí' if satisfacible else 'no'}",
+        f"SUBSET-SUM tiene subconjunto:  {'sí' if inst.objetivo in sumas else 'no'}",
+    ]
+    # Va por stderr para no mezclarse con el JSON cuando este sale por pantalla.
+    print("\n".join(lineas), file=sys.stderr)
+
+
 if __name__ == "__main__":
     p = argparse.ArgumentParser(
         description="Reduce una fórmula 3-SAT (JSON) a una instancia de SUBSET-SUM (JSON)."
@@ -79,6 +115,11 @@ if __name__ == "__main__":
         "--salida",
         type=Path,
         help="fichero JSON de salida (por defecto, la pantalla)",
+    )
+    p.add_argument(
+        "--mostrar",
+        action="store_true",
+        help="muestra la tabla de la reducción y la comprueba por fuerza bruta",
     )
     args = p.parse_args()
     try:
@@ -91,3 +132,5 @@ if __name__ == "__main__":
     print(texto) if args.salida is None else (
         args.salida.write_text(texto + "\n", encoding="utf-8"),
     )
+    if args.mostrar:
+        mostrar(formula, instancia)
